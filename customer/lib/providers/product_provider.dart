@@ -15,6 +15,7 @@ class ProductProvider extends ChangeNotifier {
   int _totalPages = 1;
   String _searchQuery = '';
   int? _selectedCategoryId;
+  String _error = '';
 
   List<Product> get products => _products;
   List<Product> get bestsellers => _bestsellers;
@@ -25,12 +26,14 @@ class ProductProvider extends ChangeNotifier {
   int get totalPages => _totalPages;
   int? get selectedCategoryId => _selectedCategoryId;
   String get searchQuery => _searchQuery;
+  String get error => _error;
 
   Future<void> loadProducts({int page = 1, int? categoryId, String? search, String sort = 'default'}) async {
     if (page == 1) _isLoading = true;
     _currentPage = page;
     _selectedCategoryId = categoryId;
     _searchQuery = search ?? '';
+    _error = '';
     notifyListeners();
 
     final params = <String, String>{
@@ -50,6 +53,8 @@ class ProductProvider extends ChangeNotifier {
         _products = [..._products, ...items];
       }
       _totalPages = res['data']['pages'] ?? 1;
+    } else {
+      _error = (res['message'] ?? 'Could not load products.').toString();
     }
     _isLoading = false;
     notifyListeners();

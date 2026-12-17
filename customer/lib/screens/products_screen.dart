@@ -75,7 +75,32 @@ class _ProductsScreenState extends State<ProductsScreen> {
             child: products.isLoading && products.products.isEmpty
                 ? const Center(child: CircularProgressIndicator())
                 : products.products.isEmpty
-                    ? const Center(child: Text('No products found'))
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                products.error.isNotEmpty ? products.error : 'No products found',
+                                textAlign: TextAlign.center,
+                              ),
+                              if (products.error.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                ElevatedButton.icon(
+                                  onPressed: () => context.read<ProductProvider>().loadProducts(
+                                        categoryId: widget.categoryId,
+                                        search: _searchController.text,
+                                        sort: _sort,
+                                      ),
+                                  icon: const Icon(Icons.refresh),
+                                  label: const Text('Retry'),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      )
                     : RefreshIndicator(
                         onRefresh: () async {
                           await context.read<ProductProvider>().loadProducts(categoryId: widget.categoryId, search: _searchController.text, sort: _sort);
