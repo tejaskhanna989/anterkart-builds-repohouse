@@ -22,23 +22,35 @@ class CartProvider extends ChangeNotifier {
     final res = await ApiService.get('cart/get.php', auth: true);
     if (res['success'] == true) {
       _items = (res['data']['items'] as List? ?? []).map((j) => CartItem.fromJson(j)).toList();
+    } else {
+      // Never keep showing stale items when the cart could not be read
+      // (expired session, network failure, ...).
+      _items = [];
     }
     _isLoading = false;
     notifyListeners();
   }
 
-  Future<void> addItem(int productId, {int quantity = 1}) async {
+  /// Adds a product to the cart. Returns null on success, or a message
+  /// explaining why nothing was added.
+  Future<String?> addItem(int productId, {int quantity = 1}) async {
     final res = await ApiService.post('cart/add.php', body: {'product_id': productId, 'quantity': quantity}, auth: true);
     if (res['success'] == true) {
       await loadCart();
+      return null;
     }
+    return res['message'] ?? 'Could not add this item to your cart.';
   }
 
-  Future<void> updateQuantity(int cartId, int quantity) async {
+  /// Changes the quantity of a cart line. Returns null on success, or a
+  /// message explaining the failure.
+  Future<String?> updateQuantity(int cartId, int quantity) async {
     final res = await ApiService.post('cart/update.php', body: {'cart_id': cartId, 'quantity': quantity}, auth: true);
     if (res['success'] == true) {
       await loadCart();
+      return null;
     }
+    return res['message'] ?? 'Could not update your cart.';
   }
 
   Future<void> clear() async {

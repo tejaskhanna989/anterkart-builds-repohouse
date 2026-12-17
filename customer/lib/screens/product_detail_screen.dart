@@ -362,17 +362,33 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  void _addToCart(Product p) {
+  Future<void> _addToCart(Product p) async {
+    final auth = context.read<AuthProvider>();
+    if (!auth.isLoggedIn) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Please login to add items to your cart'),
+          action: SnackBarAction(
+            label: 'Login',
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen())),
+          ),
+        ),
+      );
+      return;
+    }
     final cart = context.read<CartProvider>();
-    cart.addItem(p.id);
+    final error = await cart.addItem(p.id);
+    if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        duration: const Duration(milliseconds: 900),
+        duration: Duration(milliseconds: error == null ? 900 : 2500),
+        backgroundColor: error == null ? null : Colors.red.shade700,
         content: Row(children: [
-          const Icon(Icons.check_circle, color: Colors.white, size: 18),
+          Icon(error == null ? Icons.check_circle : Icons.error_outline, color: Colors.white, size: 18),
           const SizedBox(width: 8),
-          Expanded(child: Text('Added ${p.name} to cart', maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Expanded(child: Text(error ?? 'Added ${p.name} to cart', maxLines: 2, overflow: TextOverflow.ellipsis)),
         ]),
       ),
     );

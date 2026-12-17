@@ -3,6 +3,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../models/product.dart';
 import '../screens/product_detail_screen.dart';
 import '../providers/cart_provider.dart';
+import '../providers/auth_provider.dart';
+import '../screens/login_screen.dart';
 import '../theme/app_theme.dart';
 import 'package:provider/provider.dart';
 
@@ -156,16 +158,32 @@ class ProductCard extends StatelessWidget {
           if (qtyInCart > 0)
             Text('$qtyInCart', style: const TextStyle(color: AppColors.orange, fontWeight: FontWeight.w800, fontSize: 13)),
           InkWell(
-            onTap: () {
-              cart.addItem(product.id);
+            onTap: () async {
+              final auth = context.read<AuthProvider>();
+              if (!auth.isLoggedIn) {
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text('Please login to add items to your cart'),
+                    action: SnackBarAction(
+                      label: 'Login',
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen())),
+                    ),
+                  ),
+                );
+                return;
+              }
+              final error = await cart.addItem(product.id);
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).hideCurrentSnackBar();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  duration: const Duration(milliseconds: 900),
+                  duration: Duration(milliseconds: error == null ? 900 : 2500),
+                  backgroundColor: error == null ? null : Colors.red.shade700,
                   content: Row(children: [
-                    const Icon(Icons.check_circle, color: Colors.white, size: 18),
+                    Icon(error == null ? Icons.check_circle : Icons.error_outline, color: Colors.white, size: 18),
                     const SizedBox(width: 8),
-                    Expanded(child: Text('Added ${product.name} to cart', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Expanded(child: Text(error ?? 'Added ${product.name} to cart', maxLines: 2, overflow: TextOverflow.ellipsis)),
                   ]),
                 ),
               );

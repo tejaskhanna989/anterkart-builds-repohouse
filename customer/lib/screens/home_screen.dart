@@ -68,7 +68,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: BottomNavigationBar(
           currentIndex: _currentTab,
-          onTap: (i) => setState(() => _currentTab = i),
+          onTap: (i) {
+            setState(() => _currentTab = i);
+            // The cart can change from other screens, so refresh it every
+            // time the Cart tab is opened.
+            if (i == 2) context.read<CartProvider>().loadCart();
+          },
           type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.white,
           selectedItemColor: const Color(0xFF0C55E0),
