@@ -145,7 +145,7 @@ class ProductCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (qtyInCart > 0)
+          if (qtyInCart > 0 && product.variants.isEmpty)
             InkWell(
               onTap: () {
                 try {
@@ -155,10 +155,16 @@ class ProductCard extends StatelessWidget {
               },
               child: const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Icons.remove, color: AppColors.orange, size: 16)),
             ),
-          if (qtyInCart > 0)
+          if (qtyInCart > 0 && product.variants.isEmpty)
             Text('$qtyInCart', style: const TextStyle(color: AppColors.orange, fontWeight: FontWeight.w800, fontSize: 13)),
           InkWell(
             onTap: () async {
+              // Products with variants must be configured on the detail
+              // screen so the customer picks the size/option first.
+              if (product.variants.isNotEmpty) {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetailScreen(productId: product.id)));
+                return;
+              }
               final auth = context.read<AuthProvider>();
               if (!auth.isLoggedIn) {
                 ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -189,7 +195,7 @@ class ProductCard extends StatelessWidget {
               );
             },
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: qtyInCart > 0 ? 8 : 18),
+              padding: EdgeInsets.symmetric(horizontal: (qtyInCart > 0 && product.variants.isEmpty) ? 8 : 18),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

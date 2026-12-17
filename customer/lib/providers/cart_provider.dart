@@ -33,8 +33,16 @@ class CartProvider extends ChangeNotifier {
 
   /// Adds a product to the cart. Returns null on success, or a message
   /// explaining why nothing was added.
-  Future<String?> addItem(int productId, {int quantity = 1}) async {
-    final res = await ApiService.post('cart/add.php', body: {'product_id': productId, 'quantity': quantity}, auth: true);
+  Future<String?> addItem(int productId, {int quantity = 1, int? variantId}) async {
+    final res = await ApiService.post(
+      'cart/add.php',
+      body: {
+        'product_id': productId,
+        'quantity': quantity,
+        if (variantId != null) 'variant_id': variantId,
+      },
+      auth: true,
+    );
     if (res['success'] == true) {
       await loadCart();
       return null;

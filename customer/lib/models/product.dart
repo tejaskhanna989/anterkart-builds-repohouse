@@ -1,3 +1,5 @@
+import 'product_variant.dart';
+
 class Product {
   final int id;
   final String name;
@@ -14,6 +16,7 @@ class Product {
   final int reviewCount;
   final String vendor;
   final String vendorSlug;
+  final List<ProductVariant> variants;
 
   Product({
     required this.id,
@@ -31,6 +34,7 @@ class Product {
     this.reviewCount = 0,
     this.vendor = '',
     this.vendorSlug = '',
+    this.variants = const [],
   });
 
   factory Product.fromJson(Map<String, dynamic> j) => Product(
@@ -49,5 +53,8 @@ class Product {
     reviewCount: j['review_count'] is int ? j['review_count'] : int.tryParse('${j['review_count']}') ?? 0,
     vendor: j['vendor'] ?? '',
     vendorSlug: j['vendor_slug'] ?? '',
+    variants: (j['variants'] as List? ?? [])
+        .map((v) => ProductVariant.fromJson(v as Map<String, dynamic>))
+        .toList(),
   );
 }

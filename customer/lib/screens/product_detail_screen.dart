@@ -21,6 +21,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   bool _loading = true;
   List<Review> _reviews = [];
   bool _reviewsLoading = true;
+  int? _selectedVariantId;
 
   @override
   void initState() {
@@ -31,7 +32,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Future<void> _load() async {
     final p = await context.read<ProductProvider>().getProductDetail(widget.productId);
     if (!mounted) return;
-    setState(() { _product = p; _loading = false; });
+    setState(() {
+      _product = p;
+      _loading = false;
+      if (p != null && p.variants.isNotEmpty && _selectedVariantId == null) {
+        _selectedVariantId = p.variants.firstWhere((v) => v.isDefault, orElse: () => p.variants.first).id;
+      }
+    });
     await _loadReviews();
   }
 
@@ -49,8 +56,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     final p = _product!;
     final qtyInCart = cart.quantityInCart(p.id);
+    final selected = p.variants.where((v) => v.id == _selectedVariantId).toList();
+    final effectivePrice = selected.isNotEmpty ? selected.first.price : p.price;
+    final effectiveMrp = selected.isNotEmpty ? selected.first.mrp : p.mrp;
 
-    final mrpSavings = (p.mrp - p.price) * qtyInCart;
+    final mrpSavings = (effectiveMrp - effectivePrice) * (qtyInCart > 0 ? qtyInCart : 1);
 
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -103,30 +113,55 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           const SizedBox(height: 6),
                           if (p.unit != null && p.unit!.isNotEmpty)
                             Text('Per ${p.unit}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                          if (p.variants.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            const Text('Choose a variant', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: p.variants.map((v) {
+                                final isSel = v.id == _selectedVariantId;
+                                return ChoiceChip(
+                                  label: Text('${v.name} · ₹${v.price.toStringAsFixed(0)}'),
+                                  selected: isSel,
+                                  showCheckmark: false,
+                                  onSelected: (_) => setState(() => _selectedVariantId = v.id),
+                                  selectedColor: AppColors.orange,
+                                  backgroundColor: Colors.white,
+                                  labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: isSel ? Colors.white : AppColors.ink),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(9),
+                                    side: BorderSide(color: isSel ? AppColors.orange : const Color(0xFFE5E7EB)),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ],
                           const SizedBox(height: 12),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text('₹${p.price.toStringAsFixed(0)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.ink)),
-                              if (p.mrp > p.price) ...[
+                              Text('₹${effectivePrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                              if (effectiveMrp > effectivePrice) ...[
                                 const SizedBox(width: 8),
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 3),
-                                  child: Text('₹${p.mrp.toStringAsFixed(0)}', style: const TextStyle(fontSize: 15, color: AppColors.textSecondary, decoration: TextDecoration.lineThrough)),
+                                  child: Text('₹${effectiveMrp.toStringAsFixed(0)}', style: const TextStyle(fontSize: 15, color: AppColors.textSecondary, decoration: TextDecoration.lineThrough)),
                                 ),
                                 const SizedBox(width: 8),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                   decoration: BoxDecoration(color: AppColors.orange, borderRadius: BorderRadius.circular(6)),
-                                  child: Text('${p.discount.round()}% OFF', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                                  child: Text('${effectiveMrp > 0 ? ((1 - effectivePrice / effectiveMrp) * 100).round() : 0}% OFF', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
                                 ),
                               ],
                             ],
                           ),
-                          if (p.mrp > p.price)
+                          if (effectiveMrp > effectivePrice)
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
-                              child: Text('You save ₹${(p.mrp - p.price).toStringAsFixed(0)} on this item', style: const TextStyle(fontSize: 12, color: Colors.green, fontWeight: FontWeight.w600)),
+                              child: Text('You save ₹${(effectiveMrp - effectivePrice).toStringAsFixed(0)} on this item', style: const TextStyle(fontSize: 12, color: Colors.green, fontWeight: FontWeight.w600)),
                             ),
                           const SizedBox(height: 16),
                           if (p.avgRating > 0)
@@ -280,6 +315,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Widget _bottomBar(BuildContext context, Product p, int qtyInCart, double mrpSavings) {
+    final selected = p.variants.where((v) => v.id == _selectedVariantId).toList();
+    final effectivePrice = selected.isNotEmpty ? selected.first.price : p.price;
+    final effectiveMrp = selected.isNotEmpty ? selected.first.mrp : p.mrp;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       decoration: BoxDecoration(
@@ -299,12 +337,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text('₹${p.price.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 22, color: AppColors.ink, letterSpacing: -0.3)),
-                            if (p.mrp > p.price) ...[
+                            Text('₹${effectivePrice.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 22, color: AppColors.ink, letterSpacing: -0.3)),
+                            if (effectiveMrp > effectivePrice) ...[
                               const SizedBox(width: 5),
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 2),
-                                child: Text('₹${p.mrp.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, decoration: TextDecoration.lineThrough)),
+                                child: Text('₹${effectiveMrp.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, decoration: TextDecoration.lineThrough)),
                               ),
                             ],
                           ],
@@ -315,7 +353,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  qtyInCart > 0
+                  (qtyInCart > 0 && p.variants.isEmpty)
                       ? _qtyStepper(p, qtyInCart)
                       : SizedBox(
                           height: 52,
@@ -378,7 +416,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       return;
     }
     final cart = context.read<CartProvider>();
-    final error = await cart.addItem(p.id);
+    final error = await cart.addItem(p.id, variantId: _selectedVariantId);
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
